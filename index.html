@@ -1,0 +1,102 @@
+﻿<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wortbaum</title>
+  <meta name="description" content="Árvore de palavras em alemão, guardada no cofrinho.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%231f3a2e'/%3E%3Cpath d='M16 26V13M16 18l-6-5M16 15l6-5' stroke='%23f3efe4' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="marca">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="M16 26V13M16 18l-6-5M16 15l6-5"/></svg>
+      <h1>Wortbaum</h1>
+    </div>
+    <p class="contagem" id="contagem"></p>
+    <div class="acoes">
+      <button class="botao-fantasma pasta" id="pasta" type="button" hidden></button>
+      <button class="botao-fantasma" id="exportar" type="button">Exportar</button>
+      <label class="botao-fantasma">Importar<input type="file" id="importar" accept=".json,application/json" hidden></label>
+      <button class="botao-fantasma icone" id="tema" type="button" aria-label="Alternar claro e escuro">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="palco">
+    <section class="coluna-principal">
+      <form class="escrever" id="form-escrever">
+        <label for="texto" class="rotulo">Escreva as palavras que você lembra</label>
+        <textarea id="texto" rows="3" spellcheck="false" autocomplete="off"
+          placeholder="der Hund, gehen, schön&#10;sich freuen&#10;Katzen, ging, Zeitung (die)"></textarea>
+        <div class="teclado" role="group" aria-label="Letras do alemão">
+          <button type="button" data-tecla="ä">ä</button>
+          <button type="button" data-tecla="ö">ö</button>
+          <button type="button" data-tecla="ü">ü</button>
+          <button type="button" data-tecla="ß">ß</button>
+          <span class="teclado-sep" aria-hidden="true"></span>
+          <button type="button" data-tecla="Ä">Ä</button>
+          <button type="button" data-tecla="Ö">Ö</button>
+          <button type="button" data-tecla="Ü">Ü</button>
+        </div>
+        <div class="escrever-rodape">
+          <p class="dica">Digite e aperte Enter. Dá para mandar várias de uma vez, separadas por vírgula (ou Shift+Enter para outra linha). Pode escrever com artigo, com <em>sich</em>, no plural ou conjugada — eu acho a forma do dicionário.</p>
+          <button type="submit" class="botao" id="catalogar">Catalogar <kbd>Enter</kbd></button>
+        </div>
+        <div class="progresso" id="progresso" hidden><span></span></div>
+      </form>
+
+      <div class="relatorio" id="relatorio" hidden></div>
+
+      <div class="barra-visao">
+        <div class="abas" role="tablist">
+          <button role="tab" class="aba" data-visao="arvore" aria-selected="true">Árvore</button>
+          <button role="tab" class="aba" data-visao="rede" aria-selected="false">Rede</button>
+        </div>
+        <div class="agrupar" id="agrupar">
+          <span>Agrupar por</span>
+          <select id="agrupar-por">
+            <option value="classe">classe</option>
+            <option value="tema">tema</option>
+          </select>
+        </div>
+        <input type="search" id="busca" class="busca" placeholder="Buscar palavra, tradução ou tema" autocomplete="off">
+      </div>
+
+      <div id="arvore" class="arvore"></div>
+      <section id="negadas" class="negadas" hidden aria-label="Palavras negadas"></section>
+      <div id="rede" class="rede" hidden>
+        <canvas id="tela"></canvas>
+        <div class="legenda" id="legenda"></div>
+        <div class="rede-controles">
+          <label><input type="checkbox" id="rede-grupos" checked> Grupos</label>
+          <label><input type="checkbox" id="rede-soltas" checked> Palavras soltas</label>
+          <button type="button" class="botao-fantasma botao-pequeno" id="rede-ajustar">Enquadrar</button>
+        </div>
+        <p class="rede-dica">Arraste os nós, role para aproximar, clique numa palavra para abrir. Duplo clique no vazio enquadra.</p>
+      </div>
+    </section>
+
+    <aside class="ficha" id="ficha" aria-live="polite"></aside>
+  </main>
+
+  <audio id="som" preload="none"></audio>
+
+  <script src="js/banco.js"></script>
+  <script src="js/pasta.js"></script>
+  <script src="js/regras.js"></script>
+  <script src="js/wiktionary.js"></script>
+  <script src="js/cerebro.js"></script>
+  <script src="js/vendor/d3-dispatch.min.js"></script>
+  <script src="js/vendor/d3-quadtree.min.js"></script>
+  <script src="js/vendor/d3-timer.min.js"></script>
+  <script src="js/vendor/d3-force.min.js"></script>
+  <script src="js/rede.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
