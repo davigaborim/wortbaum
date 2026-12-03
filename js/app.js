@@ -72,18 +72,8 @@
   // ---------- contagem do topo ----------
 
   function contagem() {
-    const lista = Cerebro.palavras();
-    const por = c => lista.filter(p => p.classe === c).length;
-    if (!lista.length) {
-      $('#contagem').textContent = 'Nenhuma palavra ainda';
-      return;
-    }
-    const partes = [`<b>${lista.length}</b> ${lista.length === 1 ? 'palavra' : 'palavras'}`];
-    for (const [c, nome] of [['substantivo', 'substantivos'], ['verbo', 'verbos'], ['adjetivo', 'adjetivos']]) {
-      const n = por(c);
-      if (n) partes.push(`${n} ${nome}`);
-    }
-    $('#contagem').innerHTML = partes.join(' · ');
+    const n = Cerebro.palavras().length;
+    $('#contagem').innerHTML = n ? `<b>${n}</b> ${n === 1 ? 'palavra' : 'palavras'}` : 'Nenhuma palavra ainda';
   }
 
   // ---------- árvore ----------
@@ -112,7 +102,7 @@
           const f = ps.filter(p => (p.genero || null) === gen);
           if (!f.length) return null;
           return gen
-            ? { chave: 'substantivo/' + gen, marca: 'bg-' + gen, nome: `<span class="${gen}">${ARTIGO[gen]}</span>`, sub: GENERO[gen], total: f.length, folhas: f }
+            ? { chave: 'substantivo/' + gen, semArtigo: true, marca: 'bg-' + gen, nome: `<span class="${gen}">${ARTIGO[gen]}</span>`, sub: GENERO[gen], total: f.length, folhas: f }
             : { chave: 'substantivo/?', nome: 'gênero a confirmar', total: f.length, folhas: f };
         }).filter(Boolean);
       } else if (classe === 'verbo') {
@@ -128,10 +118,11 @@
     }).filter(Boolean);
   }
 
-  function folhaHtml(p) {
+  // Dentro do galho der/die/das o artigo já está no nome do galho; a folha não repete.
+  function folhaHtml(p, semArtigo) {
     const duvida = !p.confirmado ? '<span class="marca-duvida" title="Palpite, a confirmar"></span>' : '';
     const trad = p.traducao ? `<span class="trad">${esc(p.traducao)}</span>` : '';
-    return `<button type="button" class="folha" data-id="${p.id}" aria-current="${p.id === selecionado}">${artigoDe(p)}<span class="palavra">${lemaHtml(p)}</span>${duvida}${trad}</button>`;
+    return `<button type="button" class="folha" data-id="${p.id}" aria-current="${p.id === selecionado}"><span class="folha-linha">${semArtigo ? '' : artigoDe(p)}<span class="palavra">${lemaHtml(p)}</span>${duvida}</span>${trad}</button>`;
   }
 
   function galhoHtml(g) {
@@ -140,7 +131,7 @@
     const sub = g.sub ? `${g.sub} · ` : '';
     let dentro = '';
     if (g.filhos) dentro = g.filhos.map(f => `<li>${galhoHtml(f)}</li>`).join('');
-    else dentro = `<li class="folhas-item"><div class="folhas">${ordenar(g.folhas).map(folhaHtml).join('')}</div></li>`;
+    else dentro = `<li class="folhas-item"><div class="folhas">${ordenar(g.folhas).map(p => folhaHtml(p, g.semArtigo)).join('')}</div></li>`;
     return `<details class="galho" data-chave="${esc(g.chave)}"${aberto ? ' open' : ''}>
       <summary>${marca}<span class="galho-nome">${g.nome}</span><span class="galho-conta">${sub}${g.total}</span></summary>
       <ul class="ramos">${dentro}</ul>
@@ -159,7 +150,7 @@
       el.innerHTML = `<div class="vazio"><strong>Nada com “${esc($('#busca').value)}”</strong>Se é palavra nova, escreva lá em cima para catalogar.</div>`;
       return;
     }
-    el.innerHTML = `<ul class="ramos" style="border:0;padding:0;margin:0">${grupos(lista).map(g => `<li>${galhoHtml(g)}</li>`).join('')}</ul>`;
+    el.innerHTML = `<ul class="ramos raiz">${grupos(lista).map(g => `<li>${galhoHtml(g)}</li>`).join('')}</ul>`;
   }
 
   // ---------- ficha ----------
@@ -272,33 +263,35 @@
   function resumoHtml() {
     const lista = Cerebro.palavras();
     if (!lista.length) {
-      return `<h2 style="font-size:26px">Seu cérebro em alemão</h2>
-        <p class="significado" style="margin-top:10px">Comece despejando tudo o que você lembra, sem se preocupar com ordem. Cada palavra vai para o galho certo: substantivos por artigo, verbos por tipo, e o resto por classe.</p>
+      return `<h2 class="resumo-titulo">Seu cérebro em alemão</h2>
+        <p class="significado resumo-sub">Comece despejando tudo o que você lembra, sem se preocupar com ordem. Cada palavra vai para o galho certo: substantivos por artigo, verbos por tipo, e o resto por classe.</p>
         ${Pasta.situacao() === 'ligada'
-          ? `<p class="significado" style="margin-top:10px">Cada palavra é gravada na hora em <code>palavras.json</code>, ${Pasta.servidor() ? 'dentro do cofrinho' : `na pasta <b>${esc(Pasta.nome())}</b>`}.</p>`
+          ? `<p class="significado resumo-sub">Cada palavra é gravada na hora em <code>palavras.json</code>, ${Pasta.servidor() ? 'dentro do cofrinho' : `na pasta <b>${esc(Pasta.nome())}</b>`}.</p>`
           : `<div class="aviso-caixa">${avisoSemCofrinho()}</div>`}`;
     }
     const total = lista.length;
-    const barras = CLASSES.map(([k, nome]) => [nome, lista.filter(p => p.classe === k).length, k])
-      .filter(([, n]) => n)
+    const porClasse = CLASSES.map(([k, nome]) => [nome, lista.filter(p => p.classe === k).length, k]).filter(([, n]) => n);
+    const maiorClasse = Math.max(...porClasse.map(([, n]) => n));
+    const barras = porClasse
       .map(([nome, n, k]) => {
         const cor = k === 'verbo' ? 'var(--verbo)' : k === 'adjetivo' ? 'var(--adjetivo)' : k === 'substantivo' ? 'var(--der)' : 'var(--outro)';
-        return `<li><span>${nome}</span><span class="barra"><i style="width:${(n / total) * 100}%;background:${cor}"></i></span><b>${n}</b></li>`;
+        return `<li><span>${nome}</span><span class="barra"><i style="width:${(n / maiorClasse) * 100}%;background:${cor}"></i></span><b>${n}</b></li>`;
       }).join('');
     const subs = lista.filter(p => p.classe === 'substantivo');
     const generos = ['m', 'f', 'n'].map(g => [g, subs.filter(p => p.genero === g).length]);
+    const maiorGenero = Math.max(1, ...generos.map(([, n]) => n));
     const duvidas = lista.filter(p => !p.confirmado);
     const pendentes = lista.filter(p => p.pendente);
-    const recentes = [...lista].sort((a, b) => (b.criada || '').localeCompare(a.criada || '')).slice(0, 14);
+    const recentes = [...lista].sort((a, b) => (b.criada || '').localeCompare(a.criada || '')).slice(0, 8);
     const conexoes = [...Cerebro.conexoes().values()].reduce((s, l) => s + l.length, 0) / 2;
 
     const avisoPasta = Pasta.situacao() === 'ligada' ? '' : `<div class="aviso-caixa">${avisoSemCofrinho()}</div>`;
 
-    return `<h2 style="font-size:26px">Seu vocabulário</h2>
-      <p class="significado" style="margin-top:6px">${total} palavras e ${conexoes} conexões entre elas.</p>
+    return `<h2 class="resumo-titulo">Seu vocabulário</h2>
+      <p class="significado resumo-sub">${total} palavras e ${conexoes} conexões entre elas.</p>
       ${avisoPasta}
       <div class="bloco"><h3>Por classe</h3><ul class="resumo-lista">${barras}</ul></div>
-      ${subs.length ? `<div class="bloco"><h3>Artigos</h3><ul class="resumo-lista">${generos.map(([g, n]) => `<li><span class="${g}" style="font-weight:600">${ARTIGO[g]}</span><span class="barra"><i class="bg-${g}" style="width:${subs.length ? (n / subs.length) * 100 : 0}%"></i></span><b>${n}</b></li>`).join('')}</ul></div>` : ''}
+      ${subs.length ? `<div class="bloco"><h3>Artigos</h3><ul class="resumo-lista">${generos.map(([g, n]) => `<li><span class="${g} resumo-artigo">${ARTIGO[g]}</span><span class="barra"><i class="bg-${g}" style="width:${(n / maiorGenero) * 100}%"></i></span><b>${n}</b></li>`).join('')}</ul></div>` : ''}
       ${pendentes.length ? `<div class="aviso-caixa"><strong>${pendentes.length} catalogadas sem internet.</strong> <button type="button" class="botao-fantasma botao-pequeno" data-acao="buscar-pendentes">Buscar no dicionário agora</button></div>` : ''}
       ${duvidas.length ? `<div class="bloco"><h3>Para conferir (${duvidas.length})</h3><div class="chips">${duvidas.slice(0, 30).map(p => `<button type="button" class="chip" data-ir="${p.id}">${esc(p.lemma)}</button>`).join('')}</div></div>` : ''}
       <div class="bloco"><h3>Últimas que entraram</h3><div class="chips">${recentes.map(p => `<button type="button" class="chip" data-ir="${p.id}">${artigoDe(p)} ${esc(p.lemma)}</button>`).join('')}</div></div>`;
@@ -457,8 +450,11 @@
     document.querySelectorAll('.aba').forEach(a => a.setAttribute('aria-selected', a.dataset.visao === v));
     $('#arvore').hidden = v !== 'arvore';
     $('#rede').hidden = v !== 'rede';
+    $('#treino').hidden = v !== 'treino';
     $('#agrupar').hidden = v !== 'arvore';
+    $('#busca').hidden = v === 'treino';
     desenharNegadas();
+    if (v === 'treino') Treino.abrir(Cerebro.palavras);
     if (v === 'rede') {
       Rede.carregar(Cerebro.palavras(), Cerebro.conexoes(), PLURAL_CLASSE);
       Rede.medir();
@@ -566,11 +562,14 @@
   document.addEventListener('focusin', e => {
     if (e.target.matches('textarea, input[type="search"], input:not([type]), input[type="text"]')) alvoTeclado = e.target;
   });
-  $('.teclado').addEventListener('mousedown', e => { if (e.target.closest('[data-tecla]')) e.preventDefault(); });
-  $('.teclado').addEventListener('click', e => {
-    const tecla = e.target.closest('[data-tecla]');
+  // Vale para todo teclado da página (o da caixa e o do Treino, que traz data-alvo).
+  document.addEventListener('mousedown', e => { if (e.target.closest('.teclado [data-tecla]')) e.preventDefault(); });
+  document.addEventListener('click', e => {
+    const tecla = e.target.closest('.teclado [data-tecla]');
     if (!tecla) return;
-    const campo = alvoTeclado && document.contains(alvoTeclado) ? alvoTeclado : $('#texto');
+    const fixo = tecla.closest('[data-alvo]') && document.querySelector(tecla.closest('[data-alvo]').dataset.alvo);
+    const campo = fixo || (alvoTeclado && document.contains(alvoTeclado) ? alvoTeclado : $('#texto'));
+    if (campo.readOnly) return;
     campo.focus();
     campo.setRangeText(tecla.dataset.tecla, campo.selectionStart, campo.selectionEnd, 'end');
     campo.dispatchEvent(new Event('input', { bubbles: true }));
@@ -695,6 +694,7 @@
   Cerebro.aoGravar(desenharPasta);
 
   Rede.iniciar($('#tela'), escolher);
+  Treino.ligar($('#treino'));
   $('#rede-grupos').addEventListener('change', e => Rede.alternar('grupos', e.target.checked));
   $('#rede-soltas').addEventListener('change', e => Rede.alternar('soltas', e.target.checked));
   $('#rede-ajustar').addEventListener('click', () => Rede.ajustar());

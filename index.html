@@ -20,8 +20,8 @@
     <p class="contagem" id="contagem"></p>
     <div class="acoes">
       <button class="botao-fantasma pasta" id="pasta" type="button" hidden></button>
-      <button class="botao-fantasma" id="exportar" type="button">Exportar</button>
-      <label class="botao-fantasma">Importar<input type="file" id="importar" accept=".json,application/json" hidden></label>
+      <button class="botao-texto" id="exportar" type="button">Exportar</button>
+      <label class="botao-texto">Importar<input type="file" id="importar" accept=".json,application/json" hidden></label>
       <button class="botao-fantasma icone" id="tema" type="button" aria-label="Alternar claro e escuro">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
       </button>
@@ -57,6 +57,7 @@
         <div class="abas" role="tablist">
           <button role="tab" class="aba" data-visao="arvore" aria-selected="true">Árvore</button>
           <button role="tab" class="aba" data-visao="rede" aria-selected="false">Rede</button>
+          <button role="tab" class="aba" data-visao="treino" aria-selected="false">Treino</button>
         </div>
         <div class="agrupar" id="agrupar">
           <span>Agrupar por</span>
@@ -72,14 +73,17 @@
       <section id="negadas" class="negadas" hidden aria-label="Palavras negadas"></section>
       <div id="rede" class="rede" hidden>
         <canvas id="tela"></canvas>
+        <div class="rede-barra">
         <div class="legenda" id="legenda"></div>
         <div class="rede-controles">
           <label><input type="checkbox" id="rede-grupos" checked> Grupos</label>
           <label><input type="checkbox" id="rede-soltas" checked> Palavras soltas</label>
           <button type="button" class="botao-fantasma botao-pequeno" id="rede-ajustar">Enquadrar</button>
         </div>
+        </div>
         <p class="rede-dica">Arraste os nós, role para aproximar, clique numa palavra para abrir. Duplo clique no vazio enquadra.</p>
       </div>
+      <section id="treino" class="treino" hidden aria-label="Treino"></section>
     </section>
 
     <aside class="ficha" id="ficha" aria-live="polite"></aside>
@@ -97,6 +101,7 @@
   <script src="js/vendor/d3-timer.min.js"></script>
   <script src="js/vendor/d3-force.min.js"></script>
   <script src="js/rede.js"></script>
+  <script src="js/treino.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

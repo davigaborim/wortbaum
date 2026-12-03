@@ -24,7 +24,7 @@ const Rede = (() => {
     cores = {
       m: v('--der'), f: v('--die'), n: v('--das'), pl: v('--plural'),
       verbo: v('--verbo'), adjetivo: v('--adjetivo'), outro: v('--outro'),
-      tinta: v('--tinta'), tinta3: v('--tinta-3'), ramo: v('--ramo'), foco: v('--foco'), fundo: v('--superficie'),
+      tinta: v('--tinta'), tinta2: v('--tinta-2'), tinta3: v('--tinta-3'), fio: v('--fio'), ramo: v('--ramo'), foco: v('--foco'), fundo: v('--superficie'),
     };
   }
 
@@ -214,8 +214,8 @@ const Rede = (() => {
 
     // Fios: primeiro todos, apagados; depois os do foco, acesos.
     ctx.lineWidth = 1 / Math.max(k, .6);
-    ctx.strokeStyle = cores.ramo;
-    ctx.globalAlpha = foco ? .12 : .55;
+    ctx.strokeStyle = cores.fio || cores.ramo;
+    ctx.globalAlpha = foco ? .12 : .4;
     ctx.beginPath();
     for (const l of fios) {
       if (foco && (l.source === foco || l.target === foco)) continue;
@@ -241,7 +241,6 @@ const Rede = (() => {
       const apagado = foco && n !== foco && !perto.has(n);
       ctx.globalAlpha = apagado ? .16 : 1;
       const cor = corDe(n);
-      if (n === foco) { ctx.shadowColor = cor; ctx.shadowBlur = 18; }
       ctx.fillStyle = cor;
       ctx.beginPath();
       ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
@@ -252,12 +251,12 @@ const Rede = (() => {
         ctx.lineWidth = 2.5 / Math.max(k, .5);
         ctx.strokeStyle = cor;
         ctx.stroke();
-        ctx.shadowBlur = 0;
+        if (n === foco) anel(n, cor, k);
         continue;
       }
       ctx.fill();
-      ctx.shadowBlur = 0;
-      if (n.hub) {
+      if (n === foco) anel(n, cor, k);
+      if (n.hub && n !== foco) {
         ctx.lineWidth = 2 / Math.max(k, .5);
         ctx.strokeStyle = cores.fundo;
         ctx.stroke();
@@ -274,17 +273,29 @@ const Rede = (() => {
       if (foco) alfa = n === foco || perto.has(n) ? 1 : (n.hub ? .25 : 0);
       if (alfa <= .02) continue;
       // Tamanho fixo na tela: aproximar abre espaço entre os nomes em vez de inflá-los.
-      const tam = (n.hub ? 13 : 12) / k;
-      ctx.font = `${n.hub || n === foco ? 600 : 500} ${tam}px ${n.hub ? '"Instrument Sans", system-ui' : 'Literata, Georgia'}, serif`;
+      const tam = (n.hub ? 15 : 12) / k;
+      ctx.font = n.hub
+        ? `600 ${tam}px "Instrument Sans", system-ui, sans-serif`
+        : `${n === foco ? 600 : 500} ${tam}px Literata, Georgia, serif`;
       ctx.globalAlpha = alfa;
       const y = n.y + n.r + 3 / k;
       ctx.lineWidth = 3.5 / k;
       ctx.strokeStyle = cores.fundo;
       ctx.strokeText(n.rotulo, n.x, y);
-      ctx.fillStyle = cores.tinta;
+      ctx.fillStyle = n.hub || n === foco ? cores.tinta : cores.tinta2;
       ctx.fillText(n.rotulo, n.x, y);
     }
     ctx.globalAlpha = 1;
+  }
+
+  // Foco: anel de 2 px na tela, afastado do nó por uma folga da cor do fundo.
+  function anel(n, cor, k) {
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, n.r + 4 / k, 0, Math.PI * 2);
+    ctx.lineWidth = 2 / k;
+    ctx.strokeStyle = cor;
+    ctx.stroke();
   }
 
   // ---------- gestos ----------

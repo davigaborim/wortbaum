@@ -76,6 +76,7 @@ Firefox não tem essa API: lá o botão avisa, e o caminho é **Exportar**/**Imp
 | `js/banco.js` | Chave-valor no IndexedDB (cache e a referência da pasta) |
 | `js/rede.js` | A visão em rede, no jeito do grafo do Obsidian: canvas + física do d3-force. Nós de grupo (Wortschatz → classe → der/die/das ou tipo de verbo; temas como anel vazado) fazem os aglomerados; as conexões entre palavras cruzam entre eles |
 | `js/vendor/` | `d3-force` 3.0.0 e as três dependências dele (ISC), copiados do jsDelivr para a rede funcionar sem internet |
+| `js/treino.js` | O jogo Treino (só lê as palavras) |
 | `js/app.js` | Interface |
 
 Truques que valem saber antes de mexer:
@@ -111,11 +112,28 @@ tenta de novo, e `sugerir` espaça as buscas em 250 ms.
 Sem internet continua como antes: palpite pelas regras, marcado como
 pendente, e "Buscar no dicionário" depois. Se aí não achar, vira negada.
 
+## Treino
+
+Terceira aba, ao lado de Árvore e Rede (`js/treino.js`). Usa só as palavras
+com tradução (as negadas ficam de fora). Rodada de 10 palavras (ou todas, se
+houver menos), em quatro modos: alemão → português ou português → alemão,
+fácil (4 opções, teclas 1 a 4) ou difícil (digitar).
+
+- As opções erradas vêm de preferência da mesma classe.
+- Na resposta digitada valem: maiúsculas, acento, pontuação e espaço extra
+  ignorados; `ae/oe/ue/ss` no lugar de `ä/ö/ü/ß`; em português, qualquer um
+  dos sentidos separados por vírgula ou ponto e vírgula; em alemão, com ou sem
+  artigo (e com ou sem *sich*), mas artigo errado conta como erro e mostra o
+  certo.
+- **Não grava nada no `palavras.json`.** Só o último modo escolhido fica no
+  `localStorage` (`wortbaum-treino-modo`).
+
 ## Teclado de ä ö ü ß
 
 Os botões embaixo da caixa escrevem no **último campo de texto usado**
 (caixa principal, busca, correção de negada, campos da ficha), na posição do
-cursor, sem tirar o foco — o `mousedown` é cancelado de propósito.
+cursor, sem tirar o foco — o `mousedown` é cancelado de propósito. O teclado
+do Treino usa `data-alvo` para escrever sempre no campo da resposta.
 
 ## Conexões
 
